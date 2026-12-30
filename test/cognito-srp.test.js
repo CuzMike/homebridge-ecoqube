@@ -253,3 +253,71 @@ test('CognitoSrpAuthenticator treats NotAuthorizedException and MFA as fatal wit
     },
   );
 });
+
+test('CognitoSrpAuthenticator falls back to fresh SRP login when refresh token returns NotAuthorizedException', async () => {
+  let nowSec = 1800000000;
+  let srpLoginCount = 0;
+  let refreshAttemptCount = 0;
+
+  const idToken1 = makeJwt({ exp: nowSec + 3600 });
+  const idToken2 = makeJwt({ exp: nowSec + 7200 });
+
+  const mockFetch = async (_url, opts) => {
+    const target = opts.headers['X-Amz-Target'];
+    const body = JSON.parse(opts.body);
+
+    if (target === 'AWSCognitoIdentityProviderService.InitiateAuth' && body.AuthFlow === 'USER_SRP_AUTH') {
+      srpLoginCount += 1;
+      return new Response(JSON.stringify({
+        ChallengeName: 'PASSWORD_VERIFIER',
+        ChallengeParameters: {
+          USERNAME: 'cognito-user',
+          USER_ID_FOR_SRP: 'cognito-user',
+          SALT: '0123456789abcdef',
+          SRP_B: '1234567890abcdef1234567890abcdef',
+          SECRET_BLOCK: Buffer.from('secret-block').toString('base64'),
+        },
+      }), { status: 200, headers: { 'content-type': 'application/x-amz-json-1.1' } });
+    }
+
+    if (target === 'AWSCognitoIdentityProviderService.RespondToAuthChallenge') {
+      return new Response(JSON.stringify({
+        AuthenticationResult: {
+          IdToken: srpLoginCount === 1 ? idToken1 : idToken2,
+          RefreshToken: `refresh-token-${srpLoginCount}`,
+          ExpiresIn: 3600,
+        },
+      }), { status: 200, headers: { 'content-type': 'application/x-amz-json-1.1' } });
+    }
+
+    if (target === 'AWSCognitoIdentityProviderService.InitiateAuth' && body.AuthFlow === 'REFRESH_TOKEN_AUTH') {
+      refreshAttemptCount += 1;
+      // Simulate expired Cognito refresh token returning NotAuthorizedException
+      return new Response(JSON.stringify({
+        __type: 'NotAuthorizedException',
+        message: 'Refresh Token has expired',
+      }), { status: 400, headers: { 'content-type': 'application/x-amz-json-1.1' } });
+    }
+
+    throw new Error(`Unexpected request: ${target}`);
+  };
+
+  const auth = new CognitoSrpAuthenticator({
+    email: 'user@example.com',
+    password: 'ValidPassword123!',
+    fetchImpl: mockFetch,
+    nowFn: () => new Date(nowSec * 1000),
+  });
+
+  // Initial SRP login succeeds
+  const tok1 = await auth.getValidIdToken();
+  assert.equal(tok1, idToken1);
+  assert.equal(srpLoginCount, 1);
+
+  // Advance clock past expiry -> refresh fails with NotAuthorizedException -> falls back to SRP login #2
+  nowSec += 4000;
+  const tok2 = await auth.getValidIdToken();
+  assert.equal(tok2, idToken2);
+  assert.equal(refreshAttemptCount, 1);
+  assert.equal(srpLoginCount, 2);
+});

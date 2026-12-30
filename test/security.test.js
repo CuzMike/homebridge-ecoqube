@@ -155,6 +155,20 @@ test('validateConfig enforces bounds, defaults, all 4 thresholds, pm25Scale allo
 
   assert.throws(() => validateConfig({ email: 'bad-email', password: 'abc' }, {}));
   assert.throws(() => validateConfig({ email: 'user@example.com' }, {}));
+
+  // Selecting Bq/m^3 without explicit thresholds uses Bq/m^3 defaults (even if UI sends empty/null)
+  const bqDefaults = validateConfig({
+    email: 'user@example.com',
+    password: 'abc',
+    unit: 'bqm3',
+    excellentThreshold: '',
+    goodThreshold: null,
+  }, {});
+  assert.equal(bqDefaults.config.excellentThreshold, 37);
+  assert.equal(bqDefaults.config.goodThreshold, 74);
+  assert.equal(bqDefaults.config.warnThreshold, 100);
+  assert.equal(bqDefaults.config.alarmThreshold, 150);
+  assert.equal(bqDefaults.warnings.length, 0);
 });
 
 test('radon conversion, EPA AirQuality mapping, PM2.5 proxy scaling, and freshness checks', () => {

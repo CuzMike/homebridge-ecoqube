@@ -48,10 +48,10 @@ npm test
 3. Recommended: click the wrench icon → **Bridge Settings → Enable Child Bridge** so the plugin runs in its own isolated OS process, restart Homebridge, and pair the child bridge QR code in Apple Home.
 
 ### Manual / Local Tarball Install
-1. Run `npm pack` to build `homebridge-ecoqube-1.2.2.tgz` and copy it to your Homebridge host.
+1. Run `npm pack` to build `homebridge-ecoqube-1.2.3.tgz` and copy it to your Homebridge host.
 2. Install offline with `--ignore-scripts` (zero dependencies):
    ```bash
-   sudo -u homebridge env PATH="/opt/homebridge/bin:$PATH" /opt/homebridge/bin/node /opt/homebridge/bin/npm install --prefix /var/lib/homebridge --ignore-scripts --offline --no-audit /path/to/homebridge-ecoqube-1.2.2.tgz
+   sudo -u homebridge env PATH="/opt/homebridge/bin:$PATH" /opt/homebridge/bin/node /opt/homebridge/bin/npm install --prefix /var/lib/homebridge --ignore-scripts --offline --no-audit /path/to/homebridge-ecoqube-1.2.3.tgz
    ```
 3. Harden `/var/lib/homebridge/config.json` permissions so only `homebridge` can read it:
    ```bash

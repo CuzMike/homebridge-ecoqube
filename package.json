@@ -1,7 +1,7 @@
 {
   "name": "homebridge-ecoqube",
   "displayName": "Homebridge EcoQube",
-  "version": "1.2.2",
+  "version": "1.2.3",
   "description": "Security-hardened, zero-dependency Homebridge plugin for Ecosense EcoQube radon monitors",
   "author": "CuzMike",
   "license": "MIT",

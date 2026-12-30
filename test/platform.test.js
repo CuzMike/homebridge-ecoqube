@@ -34,12 +34,36 @@ function createMockHomebridgeApi() {
     }),
   };
 
+  class MockHapStatusError extends Error {
+    constructor(hapStatus) {
+      super(`HAP status ${hapStatus}`);
+      this.hapStatus = hapStatus;
+    }
+  }
+
+  const HAPStatus = {
+    SERVICE_COMMUNICATION_FAILURE: -70402,
+  };
+
+  class MockCharacteristic {
+    constructor(name) {
+      this.name = name;
+      this.onGetHandler = null;
+    }
+
+    onGet(fn) {
+      this.onGetHandler = fn;
+      return this;
+    }
+  }
+
   class MockService {
     constructor(type, displayName, subtype) {
       this.type = type;
       this.displayName = displayName;
       this.subtype = subtype;
       this.values = new Map();
+      this.characteristics = new Map();
     }
 
     setCharacteristic(char, value) {
@@ -57,11 +81,17 @@ function createMockHomebridgeApi() {
     }
 
     getCharacteristic(char) {
-      return String(char);
+      const key = String(char);
+      if (!this.characteristics.has(key)) {
+        this.characteristics.set(key, new MockCharacteristic(key));
+      }
+      return this.characteristics.get(key);
     }
 
     removeCharacteristic(char) {
-      this.values.delete(String(char));
+      const key = char instanceof MockCharacteristic ? char.name : String(char);
+      this.values.delete(key);
+      this.characteristics.delete(key);
     }
   }
 
@@ -100,6 +130,8 @@ function createMockHomebridgeApi() {
     hap: {
       Service,
       Characteristic,
+      HapStatusError: MockHapStatusError,
+      HAPStatus,
       uuid: {
         generate: (input) => `uuid:${input}`,
       },
@@ -282,6 +314,79 @@ test('EcoQubePlatform applies pm25Scale without altering AirQuality thresholds',
   const aq = acc.getService('AirQualitySensor');
   assert.equal(aq.values.get('AirQuality'), AIR_QUALITY.GOOD);
   assert.equal(aq.values.get('PM2_5Density'), 15);
+
+  platform.shutdown();
+});
+
+test('High Radon alert sensor shows No Response before first reading and preserves open state when device returns 0/null', async () => {
+  const api = createMockHomebridgeApi();
+  const log = createMockLogger();
+  const nowMs = Date.parse('2026-12-30T17:30:00Z');
+
+  let currentRadonBq = null; // First poll: device initializing (0 / null)
+  const mockClient = {
+    async getDevices() {
+      return [
+        {
+          serialNumber: 'EQ777777',
+          displayName: 'Basement EcoQube',
+          firmwareVersion: '1.4.2',
+          model: 'EcoQube',
+          radonBq: currentRadonBq,
+          pollingPeriodMinutes: 10,
+          lastMeasurementMs: nowMs - 2 * 60 * 1000,
+        },
+      ];
+    },
+    clearSession() {},
+  };
+
+  const platform = new EcoQubePlatform(
+    log,
+    {
+      email: 'owner@example.com',
+      password: 'TopSecretPassword42!',
+      unit: 'pcil',
+      exposeHighRadonAlertSensor: true,
+    },
+    api,
+    { client: mockClient },
+  );
+
+  // 1) Initial poll with no reading -> ContactSensorState must be HapStatusError (No Response), NOT 0 (closed)
+  await platform.pollNow(nowMs);
+  const acc = api._registered[0];
+  const alert = acc.getServiceById('ContactSensor', 'high-radon-alert');
+  const initialVal = alert.values.get('ContactSensorState');
+  assert.ok(initialVal instanceof api.hap.HapStatusError);
+  assert.equal(initialVal.hapStatus, api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE);
+
+  const contactChar = alert.getCharacteristic('ContactSensorState');
+  assert.throws(
+    () => contactChar.onGetHandler(),
+    (err) => err instanceof api.hap.HapStatusError && err.hapStatus === api.hap.HAPStatus.SERVICE_COMMUNICATION_FAILURE,
+  );
+
+  // 2) High radon reading arrives (185 Bq/m^3 = 5.0 pCi/L >= 4.0) -> alert opens (1)
+  currentRadonBq = 185;
+  await platform.pollNow(nowMs + 60_000);
+  assert.equal(alert.values.get('ContactSensorState'), 1);
+  assert.equal(contactChar.onGetHandler(), 1);
+  assert.equal(alert.values.get('StatusFault'), 0);
+
+  // 3) Monitor restarts and sends 0 / null -> alert MUST remain open (1) instead of resetting to closed (0)
+  currentRadonBq = null;
+  await platform.pollNow(nowMs + 120_000);
+  assert.equal(alert.values.get('ContactSensorState'), 1);
+  assert.equal(contactChar.onGetHandler(), 1);
+  assert.equal(alert.values.get('StatusFault'), 1);
+
+  // 4) Monitor finishes initializing and reports safe radon (37 Bq/m^3 = 1.0 pCi/L < 4.0) -> alert closes (0)
+  currentRadonBq = 37;
+  await platform.pollNow(nowMs + 180_000);
+  assert.equal(alert.values.get('ContactSensorState'), 0);
+  assert.equal(contactChar.onGetHandler(), 0);
+  assert.equal(alert.values.get('StatusFault'), 0);
 
   platform.shutdown();
 });

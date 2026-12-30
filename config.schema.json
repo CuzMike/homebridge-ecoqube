@@ -51,34 +51,34 @@
       "excellentThreshold": {
         "title": "Excellent Threshold (Below = Excellent, At/Above = Good)",
         "type": "number",
-        "default": 1.0,
+        "placeholder": "Auto (1.0 pCi/L or 37 Bq/m³)",
         "minimum": 0.1,
         "maximum": 10000,
-        "description": "Radon below this value is Excellent; at or above this value (and below Good Threshold) is Good (default: 1.0 pCi/L, or 37 Bq/m³)."
+        "description": "Optional. Leave blank to automatically match the selected unit (1.0 pCi/L or 37 Bq/m³). Radon below this value is Excellent."
       },
       "goodThreshold": {
         "title": "Good Threshold (Below = Good, At/Above = Fair)",
         "type": "number",
-        "default": 2.0,
+        "placeholder": "Auto (2.0 pCi/L or 74 Bq/m³)",
         "minimum": 0.2,
         "maximum": 10000,
-        "description": "Radon below this value is Good; at or above this value (and below Warning Threshold) is Fair (default: 2.0 pCi/L, or 74 Bq/m³)."
+        "description": "Optional. Leave blank to automatically match the selected unit (2.0 pCi/L or 74 Bq/m³). Radon below this value is Good."
       },
       "warnThreshold": {
         "title": "Warning Threshold (Below = Fair, At/Above = Inferior)",
         "type": "number",
-        "default": 2.7,
+        "placeholder": "Auto (2.7 pCi/L or 100 Bq/m³)",
         "minimum": 0.3,
         "maximum": 10000,
-        "description": "Radon at or above this value (and below Alarm Threshold) is Inferior (default: 2.7 pCi/L, or 100 Bq/m³)."
+        "description": "Optional. Leave blank to automatically match the selected unit (2.7 pCi/L or 100 Bq/m³). Radon at or above this value is Inferior."
       },
       "alarmThreshold": {
         "title": "Action / Alarm Threshold (At/Above = Poor)",
         "type": "number",
-        "default": 4.0,
+        "placeholder": "Auto (4.0 pCi/L or 150 Bq/m³)",
         "minimum": 0.4,
         "maximum": 10000,
-        "description": "Radon at or above this value is Poor and triggers the optional High Radon Alert sensor (default: 4.0 pCi/L EPA action level, or 150 Bq/m³)."
+        "description": "Optional. Leave blank to automatically match the selected unit (4.0 pCi/L EPA action level, or 150 Bq/m³). Radon at or above this value is Poor and triggers the optional High Radon Alert sensor."
       },
       "exposeNumericAsPm25": {
         "title": "Show Numeric Radon Value as PM2.5 Density",
