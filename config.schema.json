@@ -6,12 +6,16 @@
   "footerDisplay": "Use a unique password for your Ecosense account. Credentials are never logged, and password authentication uses SRP-6a so your plaintext password is never sent over the network.",
   "schema": {
     "type": "object",
+    "required": [
+      "name",
+      "email",
+      "unit"
+    ],
     "properties": {
       "name": {
         "title": "Platform Name",
         "type": "string",
         "default": "EcoQube",
-        "required": true,
         "minLength": 1,
         "maxLength": 64
       },
@@ -19,20 +23,17 @@
         "title": "Ecosense Account Email",
         "type": "string",
         "format": "email",
-        "required": true,
         "description": "Email address used to sign in to the EcoQube mobile app."
       },
       "password": {
         "title": "Ecosense Account Password",
         "type": "string",
-        "required": false,
         "description": "Account password for the EcoQube mobile app. Leave blank only if providing ECOQUBE_PASSWORD via the Homebridge service environment."
       },
       "unit": {
         "title": "Radon Display Unit",
         "type": "string",
         "default": "pcil",
-        "required": true,
         "oneOf": [
           { "title": "pCi/L (US / EPA)", "enum": ["pcil"] },
           { "title": "Bq/m³ (SI / International)", "enum": ["bqm3"] }
