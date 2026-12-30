@@ -1,0 +1,41 @@
+{
+  "name": "homebridge-ecoqube",
+  "displayName": "Homebridge EcoQube",
+  "version": "1.2.0",
+  "description": "Security-hardened, zero-dependency Homebridge plugin for Ecosense EcoQube radon monitors",
+  "author": "CuzMike",
+  "license": "MIT",
+  "homepage": "https://github.com/CuzMike/homebridge-ecoqube#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/CuzMike/homebridge-ecoqube.git"
+  },
+  "bugs": {
+    "url": "https://github.com/CuzMike/homebridge-ecoqube/issues"
+  },
+  "main": "index.js",
+  "engines": {
+    "node": ">=20.0.0",
+    "homebridge": "^1.8.0 || ^2.0.0"
+  },
+  "keywords": [
+    "homebridge-plugin",
+    "supports-hap",
+    "ecosense",
+    "ecoqube",
+    "radon",
+    "air-quality"
+  ],
+  "files": [
+    "index.js",
+    "config.schema.json",
+    "lib/",
+    "LICENSE",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

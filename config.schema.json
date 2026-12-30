@@ -1,0 +1,154 @@
+{
+  "pluginAlias": "EcoQube",
+  "pluginType": "platform",
+  "singular": true,
+  "headerDisplay": "Connects **Ecosense EcoQube** radon monitors to Apple Home via outbound HTTPS (AWS Cognito SRP-6a). Recommended: enable **Child Bridge** mode in Homebridge UI to isolate this plugin in its own process.",
+  "footerDisplay": "Use a unique password for your Ecosense account. Credentials are never logged, and password authentication uses SRP-6a so your plaintext password is never sent over the network.",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "name": {
+        "title": "Platform Name",
+        "type": "string",
+        "default": "EcoQube",
+        "required": true,
+        "minLength": 1,
+        "maxLength": 64
+      },
+      "email": {
+        "title": "Ecosense Account Email",
+        "type": "string",
+        "format": "email",
+        "required": true,
+        "description": "Email address used to sign in to the EcoQube mobile app."
+      },
+      "password": {
+        "title": "Ecosense Account Password",
+        "type": "string",
+        "required": false,
+        "description": "Account password for the EcoQube mobile app. Leave blank only if providing ECOQUBE_PASSWORD via the Homebridge service environment."
+      },
+      "unit": {
+        "title": "Radon Display Unit",
+        "type": "string",
+        "default": "pcil",
+        "required": true,
+        "oneOf": [
+          { "title": "pCi/L (US / EPA)", "enum": ["pcil"] },
+          { "title": "Bq/m³ (SI / International)", "enum": ["bqm3"] }
+        ],
+        "description": "Unit used for numeric proxy readings and the threshold values below."
+      },
+      "pollingIntervalMinutes": {
+        "title": "Polling Interval (Minutes)",
+        "type": "integer",
+        "default": 10,
+        "minimum": 5,
+        "maximum": 1440,
+        "description": "How often to poll the Ecosense cloud (minimum 5 minutes; EcoQube uploads roughly every 10 minutes)."
+      },
+      "excellentThreshold": {
+        "title": "Excellent Threshold (Below = Excellent, At/Above = Good)",
+        "type": "number",
+        "default": 1.0,
+        "minimum": 0.1,
+        "maximum": 10000,
+        "description": "Radon below this value is Excellent; at or above this value (and below Good Threshold) is Good (default: 1.0 pCi/L, or 37 Bq/m³)."
+      },
+      "goodThreshold": {
+        "title": "Good Threshold (Below = Good, At/Above = Fair)",
+        "type": "number",
+        "default": 2.0,
+        "minimum": 0.2,
+        "maximum": 10000,
+        "description": "Radon below this value is Good; at or above this value (and below Warning Threshold) is Fair (default: 2.0 pCi/L, or 74 Bq/m³)."
+      },
+      "warnThreshold": {
+        "title": "Warning Threshold (Below = Fair, At/Above = Inferior)",
+        "type": "number",
+        "default": 2.7,
+        "minimum": 0.3,
+        "maximum": 10000,
+        "description": "Radon at or above this value (and below Alarm Threshold) is Inferior (default: 2.7 pCi/L, or 100 Bq/m³)."
+      },
+      "alarmThreshold": {
+        "title": "Action / Alarm Threshold (At/Above = Poor)",
+        "type": "number",
+        "default": 4.0,
+        "minimum": 0.4,
+        "maximum": 10000,
+        "description": "Radon at or above this value is Poor and triggers the optional High Radon Alert sensor (default: 4.0 pCi/L EPA action level, or 150 Bq/m³)."
+      },
+      "exposeNumericAsPm25": {
+        "title": "Show Numeric Radon Value as PM2.5 Density",
+        "type": "boolean",
+        "default": true,
+        "description": "Apple Home has no native radon field. Enabling this shows your numeric radon reading in the Air Quality sensor's PM2.5 field."
+      },
+      "pm25Scale": {
+        "title": "PM2.5 Display Scale Multiplier",
+        "type": "integer",
+        "default": 1,
+        "oneOf": [
+          { "title": "1x (e.g. 1.5 -> 1.5; Apple Home rounds to 2)", "enum": [1] },
+          { "title": "10x (e.g. 1.5 -> 15; shows 1 decimal in Apple Home)", "enum": [10] },
+          { "title": "100x (e.g. 1.52 -> 152; shows 2 decimals in Apple Home)", "enum": [100] }
+        ],
+        "description": "Scales only the PM2.5 numeric display proxy so Apple Home's whole-number rounding doesn't hide pCi/L decimals. Does not change Air Quality ratings or threshold values."
+      },
+      "exposeHighRadonAlertSensor": {
+        "title": "Expose High Radon Alert Sensor",
+        "type": "boolean",
+        "default": false,
+        "description": "Adds a Contact Sensor that triggers (opens) whenever radon reaches or exceeds the Action / Alarm Threshold, making Apple Home alert notifications easy to configure."
+      },
+      "debugLogging": {
+        "title": "Verbose Debug Logging (Sanitized)",
+        "type": "boolean",
+        "default": false,
+        "description": "Logs non-sensitive polling and state changes. Passwords, tokens, email addresses, and personal device fields are always redacted."
+      }
+    }
+  },
+  "layout": [
+    {
+      "type": "flex",
+      "flex-flow": "row wrap",
+      "items": ["name"]
+    },
+    {
+      "key": "email",
+      "type": "email"
+    },
+    {
+      "key": "password",
+      "type": "password"
+    },
+    {
+      "type": "fieldset",
+      "title": "Measurement & Threshold Settings",
+      "expandable": true,
+      "expanded": true,
+      "items": [
+        "unit",
+        "pollingIntervalMinutes",
+        "excellentThreshold",
+        "goodThreshold",
+        "warnThreshold",
+        "alarmThreshold"
+      ]
+    },
+    {
+      "type": "fieldset",
+      "title": "Apple Home Display Options",
+      "expandable": true,
+      "expanded": false,
+      "items": [
+        "exposeNumericAsPm25",
+        "pm25Scale",
+        "exposeHighRadonAlertSensor",
+        "debugLogging"
+      ]
+    }
+  ]
+}
